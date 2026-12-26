@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>化学基礎：酸化と還元</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --oxidized: #ea580c;
+      --oxidized-bg: #fff7ed;
+      --reduced: #0284c7;
+      --reduced-bg: #f0f9ff;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding-bottom: 48px;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 16px 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .app-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sound-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sound-btn:hover {
+      background: #f8fafc;
+    }
+
+    .sound-btn.off {
+      color: var(--muted);
+      background: #f1f5f9;
+    }
+
+    .mode-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .mode-nav {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .mode-btn:last-child {
+        grid-column: span 2;
+      }
+    }
+
+    .mode-btn {
+      position: relative;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .mode-btn:hover {
+      border-color: #cbd5e1;
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .clear-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 1px 7px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    .mode-btn.active .clear-badge {
+      background: #fde047;
+      border-color: #facc15;
+      color: #713f12;
+    }
+
+    /* 固定プログレスバー（残りの問題数を常時表示） */
+    .sticky-progress {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .progress-info strong {
+      color: var(--text);
+    }
+
+    .remaining-highlight {
+      color: var(--primary);
+      font-weight: 900;
+    }
+
+    .retry-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #b45309;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      padding: 1px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #16a34a);
+      width: 0%;
+      transition: width 0.35s ease;
+      border-radius: 999px;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 22px auto 0;
+      padding: 0 16px;
+    }
+
+    .quiz-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 520px) {
+      .quiz-card {
+        padding: 20px 16px;
+      }
+    }
+
+    /* 導入（ルール確認）画面 */
+    .intro-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .intro-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #4338ca;
+      background: #e0e7ff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .intro-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .intro-lead {
+      font-size: 0.94rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .rule-item.exception {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .rule-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .rule-item.exception .rule-num {
+      background: #d97706;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 560px) {
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .compare-box {
+      border-radius: 12px;
+      padding: 16px;
+      border: 2px solid transparent;
+    }
+
+    .compare-box.ox {
+      background: var(--oxidized-bg);
+      border-color: #fdba74;
+    }
+
+    .compare-box.red {
+      background: var(--reduced-bg);
+      border-color: #7dd3fc;
+    }
+
+    .compare-box h3 {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .compare-box.ox h3 {
+      color: var(--oxidized);
+    }
+
+    .compare-box.red h3 {
+      color: var(--reduced);
+    }
+
+    .compare-box ul {
+      padding-left: 18px;
+      font-size: 0.95rem;
+      color: #334155;
+      line-height: 1.65;
+    }
+
+    /* 問題画面 */
+    .question-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .question-tag.ox-ask {
+      color: var(--oxidized);
+      background: var(--oxidized-bg);
+    }
+
+    .question-tag.red-ask {
+      color: var(--reduced);
+      background: var(--reduced-bg);
+    }
+
+    .question-prompt {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+
+    .prompt-em-ox {
+      color: var(--oxidized);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .prompt-em-red {
+      color: var(--reduced);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .formula-stage {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 1.95rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-bottom: 22px;
+      word-break: break-word;
+    }
+
+    .formula-stage sub,
+    .reactant-btn sub,
+    .explanation-box sub {
+      font-size: 0.65em;
+      vertical-align: sub;
+    }
+
+    .formula-stage sup,
+    .reactant-btn sup,
+    .explanation-box sup {
+      font-size: 0.62em;
+      vertical-align: super;
+    }
+
+    .target-el {
+      color: #dc2626;
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+      background: #fef2f2;
+      padding: 0 4px;
+      border-radius: 6px;
+    }
+
+    .step-box {
+      margin-bottom: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fbfdff;
+    }
+
+    .step-box.ox-ask-box {
+      border-left: 5px solid var(--oxidized);
+    }
+
+    .step-box.red-ask-box {
+      border-left: 5px solid var(--reduced);
+    }
+
+    .step-box.reason-box {
+      border-left: 5px solid #0f766e;
+    }
+
+    .step-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .choice-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .choice-btn {
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .choice-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+
+    .choice-btn.correct-ans {
+      border-color: var(--success) !important;
+      background: var(--success-bg) !important;
+      color: var(--success) !important;
+    }
+
+    .choice-btn.wrong-ans {
+      border-color: var(--error) !important;
+      background: var(--error-bg) !important;
+      color: var(--error) !important;
+    }
+
+    .ox-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .ox-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .ox-num-btn {
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 12px 6px;
+      border-radius: 10px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .ox-num-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .ox-num-btn.correct-ans {
+      border-color: var(--success);
+      background: var(--success);
+      color: #fff;
+    }
+
+    .ox-num-btn.wrong-ans {
+      border-color: var(--error);
+      background: var(--error);
+      color: #fff;
+    }
+
+    .reactant-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .reactant-btn {
+      flex: 1 1 150px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .reactant-btn:hover:not(:disabled) {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+
+    .ox-ask-box .reactant-btn.selected {
+      border-color: var(--oxidized);
+      background: var(--oxidized-bg);
+      color: var(--oxidized);
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.15);
+    }
+
+    .red-ask-box .reactant-btn.selected {
+      border-color: var(--reduced);
+      background: var(--reduced-bg);
+      color: var(--reduced);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+    }
+
+    .reactant-btn.correct-ans {
+      border-color: var(--success) !important;
+      background: var(--success-bg) !important;
+      color: var(--success) !important;
+    }
+
+    .reactant-btn.wrong-ans {
+      border-color: var(--error) !important;
+      background: var(--error-bg) !important;
+      color: var(--error) !important;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px 32px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .next-btn {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .next-btn:hover {
+      background: #1e293b;
+    }
+
+    .feedback-box {
+      margin-top: 20px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+    }
+
+    .feedback-box.correct {
+      background: var(--success-bg);
+      border-color: #bbf7d0;
+    }
+
+    .feedback-box.wrong {
+      background: var(--error-bg);
+      border-color: #fecaca;
+    }
+
+    .feedback-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .feedback-box.correct .feedback-title {
+      color: var(--success);
+    }
+
+    .feedback-box.wrong .feedback-title {
+      color: var(--error);
+    }
+
+    .explanation-box {
+      font-size: 0.95rem;
+      color: #334155;
+      line-height: 1.65;
+    }
+
+    .requeue-note {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #b45309;
+    }
+
+    .clear-card {
+      text-align: center;
+      padding: 36px 20px;
+    }
+
+    .clear-icon {
+      font-size: 3.6rem;
+      margin-bottom: 10px;
+    }
+
+    .clear-title {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--success);
+      margin-bottom: 10px;
+    }
+
+    .clear-desc {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .clear-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .secondary-btn {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: #e2e8f0;
+    }
+    .part { border-radius: 6px; padding: 0 4px; transition: background 0.2s ease; }
+    .hl-now { background: #fde047; }
+    .hl-ox { background: #fed7aa; color: #9a3412; }
+    .hl-red { background: #bae6fd; color: #075985; }
+    .hl-both { background: linear-gradient(90deg, #fed7aa 50%, #bae6fd 50%); }
+    .formula-stage { line-height: 2; }
+    .step-box.now-box { border-left: 5px solid #eab308; }
+    .now-name { background: #fde047; padding: 0 8px; border-radius: 6px; font-size: 1.15rem; }
+    .now-name sub, .now-name sup, .step-result sub, .step-result sup { font-size: 0.65em; }
+    .choice-grid.two { grid-template-columns: repeat(2, 1fr); }
+    .choice-btn:disabled { cursor: default; }
+    .state-btn:disabled:not(.correct-ans):not(.wrong-ans) { opacity: 0.55; }
+    .step-result { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; font-size: 0.92rem; }
+    .step-result.ok { background: var(--success-bg); border: 1px solid #bbf7d0; }
+    .step-result.ng { background: var(--error-bg); border: 1px solid #fecaca; }
+    .exp-text { margin-top: 6px; }
+    [hidden] { display: none !important; }
+    .step-box.state-box { border-left: 5px solid #0f766e; }
+    .mode-list { display: flex; flex-direction: column; gap: 10px; }
+    .mode-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 16px; font-size: 1.05rem; font-weight: 800; color: var(--text); background: var(--card); border: 2px solid var(--border); border-radius: 12px; cursor: pointer; text-align: left; }
+    .mode-card:hover { border-color: var(--primary); background: var(--primary-light); }
+    .mode-card.cleared { background: #fffbeb; border-color: #fcd34d; }
+    .atom { text-decoration-thickness: 3px; text-underline-offset: 6px; }
+    .step-box.num-box { border-left: 5px solid #6366f1; }
+    .ox-num-btn:disabled { cursor: default; }
+    .num-msg { margin-top: 6px; font-weight: 700; font-size: 0.9rem; }
+    .atom { text-decoration: none; }
+    .atom.cur { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+    .atom-wrap { position: relative; display: inline-block; }
+    .atom-num { position: absolute; bottom: 88%; left: 50%; transform: translateX(-50%); font-size: 0.95rem; line-height: 1.2; color: #4338ca; white-space: nowrap; }
+    .formula-stage { line-height: 2.4; }
+    .mode-icon { flex: 0 0 52px; height: 52px; }
+    .mode-icon svg { display: block; width: 100%; height: 100%; }
+    .mode-card { justify-content: flex-start; gap: 12px; padding: 12px 14px; }
+    .mode-name { flex: 1; line-height: 1.45; }
+    .mode-card .clear-badge { flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-top">
+        <button type="button" class="sound-btn" id="home-btn" hidden>← 一覧へ戻る</button>
+        <div class="app-title">化学基礎：酸化と還元</div>
+        <button id="sound-toggle" class="sound-btn" type="button" aria-label="効果音の切り替え">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">効果音 ON</span>
+        </button>
+      </div>
+      <div class="sticky-progress" id="progress-area" hidden>
+        <div class="progress-info">
+          <div>
+            <strong id="mode-title-label">酸化数の練習</strong>
+            <span id="retry-indicator" class="retry-pill" style="display:none;">再出題</span>
+          </div>
+          <div>
+            正解 <strong id="solved-count">0</strong> / <strong id="total-count">10</strong> 問
+            （残り <span id="remaining-count" class="remaining-highlight">10</span> 問）
+          </div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="quiz-card" id="quiz-card"></section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 解答理由の選択肢定義
+    // =========================================================================
+    const REASON_CHOICES = {
+      oh: [
+        { id: "o_gain", label: "酸素を受け取った" },
+        { id: "o_loss", label: "酸素を失った" },
+        { id: "h_gain", label: "水素を受け取った" },
+        { id: "h_loss", label: "水素を失った" }
+      ],
+      electron: [
+        { id: "e_loss", label: "電子 e⁻ を失った" },
+        { id: "e_gain", label: "電子 e⁻ を受け取った" }
+      ],
+      oxJudge: [
+        { id: "ox_up", label: "酸化数が増加した" },
+        { id: "ox_down", label: "酸化数が減少した" }
+      ]
+    };
+
+    // =========================================================================
+    // 問題データ（コード内ベタ書き・各10問）
+    // level: 1 = 前半（基本）, 2 = 後半（応用・例外）※画面には非表示
+    // =========================================================================
+    const QUESTION_BANK = {
+      oxNumber: [
+        { id: "ox1", level: 1, formulaHtml: `<span class="target-el">Fe</span>`, answer: "0", exp: "単体の原子の酸化数は 0 です。" },
+        { id: "ox2", level: 1, formulaHtml: `<span class="target-el">S</span>O<sub>2</sub>`, answer: "+4", exp: "Oは -2 なので、S + (-2)×2 = 0 より S = +4 です。" },
+        { id: "ox3", level: 1, formulaHtml: `H<sub>2</sub><span class="target-el">S</span>O<sub>4</sub>`, answer: "+6", exp: "Hは +1、Oは -2 なので、(+1)×2 + S + (-2)×4 = 0 より S = +6 です。" },
+        { id: "ox4", level: 1, formulaHtml: `H<span class="target-el">N</span>O<sub>3</sub>`, answer: "+5", exp: "Hは +1、Oは -2 なので、+1 + N + (-2)×3 = 0 より N = +5 です。" },
+        { id: "ox5", level: 1, formulaHtml: `<span class="target-el">N</span>H<sub>3</sub>`, answer: "-3", exp: "Hは +1 なので、N + (+1)×3 = 0 より N = -3 です。" },
+        { id: "ox6", level: 2, formulaHtml: `K<span class="target-el">Mn</span>O<sub>4</sub>`, answer: "+7", exp: "Kは +1、Oは -2 なので、+1 + Mn + (-2)×4 = 0 より Mn = +7 です。" },
+        { id: "ox7", level: 2, formulaHtml: `<span class="target-el">Cr</span><sub>2</sub>O<sub>7</sub><sup>2-</sup>`, answer: "+6", exp: "イオン全体の電荷は -2 です。Oは -2 なので、2×Cr + (-2)×7 = -2 より Cr = +6 です。" },
+        { id: "ox8", level: 2, formulaHtml: `<span class="target-el">C</span>O<sub>3</sub><sup>2-</sup>`, answer: "+4", exp: "イオン全体の電荷は -2 です。Oは -2 なので、C + (-2)×3 = -2 より C = +4 です。" },
+        { id: "ox9", level: 2, formulaHtml: `H<sub>2</sub><span class="target-el">O</span><sub>2</sub>`, answer: "-1", exp: "【例外】過酸化水素 H₂O₂ の酸素原子 O の酸化数は -1 です（Hは +1）。" },
+        { id: "ox10", level: 2, formulaHtml: `Na<span class="target-el">H</span>`, answer: "-1", exp: "【例外】水素化ナトリウム NaH のような金属の水素化物では、Hの酸化数は -1 です（Naは +1）。" }
+      ],
+      oh: [
+        { id: "oh1", level: 1, eqHtml: `<span class="part" data-p="0">CuO</span> + <span class="part" data-p="1">CO</span> → <span class="part" data-p="0">Cu</span> + <span class="part" data-p="1">CO<sub>2</sub></span>`, options: [`CuO`, `CO`], oxidized: 1, oxReason: "o_gain", reduced: 0, redReason: "o_loss", exp: "CO は酸素 O を受け取って CO<sub>2</sub> になったので<strong>酸化</strong>。CuO は酸素 O を失って Cu になったので<strong>還元</strong>。" },
+        { id: "oh2", level: 1, eqHtml: `<span class="part" data-p="1">H<sub>2</sub></span> + <span class="part" data-p="0">CuO</span> → <span class="part" data-p="1">H<sub>2</sub>O</span> + <span class="part" data-p="0">Cu</span>`, options: [`CuO`, `H<sub>2</sub>`], oxidized: 1, oxReason: "o_gain", reduced: 0, redReason: "o_loss", exp: "H<sub>2</sub> は酸素 O を受け取って H<sub>2</sub>O になったので<strong>酸化</strong>。CuO は酸素 O を失って Cu になったので<strong>還元</strong>。" },
+        { id: "oh3", level: 1, eqHtml: `<span class="part" data-p="0">Fe<sub>2</sub>O<sub>3</sub></span> + <span class="part" data-p="1">3CO</span> → <span class="part" data-p="0">2Fe</span> + <span class="part" data-p="1">3CO<sub>2</sub></span>`, options: [`Fe<sub>2</sub>O<sub>3</sub>`, `CO`], oxidized: 1, oxReason: "o_gain", reduced: 0, redReason: "o_loss", exp: "CO は酸素 O を受け取って CO<sub>2</sub> になったので<strong>酸化</strong>。Fe<sub>2</sub>O<sub>3</sub> は酸素 O を失って Fe になったので<strong>還元</strong>。" },
+        { id: "oh4", level: 1, eqHtml: `<span class="part" data-p="0">2Mg</span> + <span class="part" data-p="1">CO<sub>2</sub></span> → <span class="part" data-p="0">2MgO</span> + <span class="part" data-p="1">C</span>`, options: [`Mg`, `CO<sub>2</sub>`], oxidized: 0, oxReason: "o_gain", reduced: 1, redReason: "o_loss", exp: "Mg は酸素 O を受け取って MgO になったので<strong>酸化</strong>。CO<sub>2</sub> は酸素 O を失って C になったので<strong>還元</strong>。" },
+        { id: "oh5", level: 1, eqHtml: `<span class="part" data-p="0">ZnO</span> + <span class="part" data-p="1">C</span> → <span class="part" data-p="0">Zn</span> + <span class="part" data-p="1">CO</span>`, options: [`ZnO`, `C`], oxidized: 1, oxReason: "o_gain", reduced: 0, redReason: "o_loss", exp: "C は酸素 O を受け取って CO になったので<strong>酸化</strong>。ZnO は酸素 O を失って Zn になったので<strong>還元</strong>。" },
+        { id: "oh6", level: 2, eqHtml: `<span class="part" data-p="1">Cl<sub>2</sub></span> + <span class="part" data-p="0">H<sub>2</sub>S</span> → <span class="part" data-p="1">2HCl</span> + <span class="part" data-p="0">S</span>`, options: [`H<sub>2</sub>S`, `Cl<sub>2</sub>`], oxidized: 0, oxReason: "h_loss", reduced: 1, redReason: "h_gain", exp: "H<sub>2</sub>S は水素 H を失って S になったので<strong>酸化</strong>。Cl<sub>2</sub> は水素 H を受け取って HCl になったので<strong>還元</strong>。" },
+        { id: "oh7", level: 2, eqHtml: `<span class="part" data-p="0">2H<sub>2</sub>S</span> + <span class="part" data-p="1">O<sub>2</sub></span> → <span class="part" data-p="0">2S</span> + <span class="part" data-p="1">2H<sub>2</sub>O</span>`, options: [`H<sub>2</sub>S`, `O<sub>2</sub>`], oxidized: 0, oxReason: "h_loss", reduced: 1, redReason: "h_gain", exp: "H<sub>2</sub>S は水素 H を失って S になったので<strong>酸化</strong>。O<sub>2</sub> は水素 H を受け取って H<sub>2</sub>O になったので<strong>還元</strong>。" },
+        { id: "oh8", level: 2, eqHtml: `<span class="part" data-p="1">3CuO</span> + <span class="part" data-p="0">2NH<sub>3</sub></span> → <span class="part" data-p="1">3Cu</span> + <span class="part" data-p="0">N<sub>2</sub></span> + 3H<sub>2</sub>O`, options: [`NH<sub>3</sub>`, `CuO`], oxidized: 0, oxReason: "h_loss", reduced: 1, redReason: "o_loss", exp: "NH<sub>3</sub> は水素 H を失って N<sub>2</sub> になったので<strong>酸化</strong>。CuO は酸素 O を失って Cu になったので<strong>還元</strong>。" },
+        { id: "oh9", level: 2, eqHtml: `<span class="part" data-p="0">H<sub>2</sub>S</span> + <span class="part" data-p="1">I<sub>2</sub></span> → <span class="part" data-p="0">S</span> + <span class="part" data-p="1">2HI</span>`, options: [`H<sub>2</sub>S`, `I<sub>2</sub>`], oxidized: 0, oxReason: "h_loss", reduced: 1, redReason: "h_gain", exp: "H<sub>2</sub>S は水素 H を失って S になったので<strong>酸化</strong>。I<sub>2</sub> は水素 H を受け取って HI になったので<strong>還元</strong>。" },
+        { id: "oh10", level: 2, eqHtml: `<span class="part" data-p="0">2H<sub>2</sub>S</span> + <span class="part" data-p="1">SO<sub>2</sub></span> → <span class="part" data-p="x">3S</span> + 2H<sub>2</sub>O`, options: [`H<sub>2</sub>S`, `SO<sub>2</sub>`], oxidized: 0, oxReason: "h_loss", reduced: 1, redReason: "o_loss", exp: "H<sub>2</sub>S は水素 H を失って S になったので<strong>酸化</strong>。SO<sub>2</sub> は酸素 O を失って S になったので<strong>還元</strong>。" }
+      ],
+      electron: [
+        { id: "el1", level: 1, eqHtml: `<span class="part" data-p="1">Cu<sup>2+</sup></span> + <span class="part" data-p="0">Zn</span> → <span class="part" data-p="1">Cu</span> + <span class="part" data-p="0">Zn<sup>2+</sup></span>`, options: [`Zn`, `Cu<sup>2+</sup>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "Zn は電子 e⁻ を失って Zn<sup>2+</sup> に（<strong>酸化</strong>）。Cu<sup>2+</sup> は電子 e⁻ を受け取って Cu に（<strong>還元</strong>）。" },
+                { id: "el3", level: 1, eqHtml: `<span class="part" data-p="1">2Ag<sup>+</sup></span> + <span class="part" data-p="0">Cu</span> → <span class="part" data-p="1">2Ag</span> + <span class="part" data-p="0">Cu<sup>2+</sup></span>`, options: [`Cu`, `Ag<sup>+</sup>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "Cu は電子 e⁻ を失って Cu<sup>2+</sup> に（<strong>酸化</strong>）。Ag<sup>+</sup> は電子 e⁻ を受け取って Ag に（<strong>還元</strong>）。" },
+        { id: "el4", level: 1, eqHtml: `<span class="part" data-p="0">Mg</span> + <span class="part" data-p="1">2H<sup>+</sup></span> → <span class="part" data-p="0">Mg<sup>2+</sup></span> + <span class="part" data-p="1">H<sub>2</sub></span>`, options: [`Mg`, `H<sup>+</sup>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "Mg は電子 e⁻ を失って Mg<sup>2+</sup> に（<strong>酸化</strong>）。H<sup>+</sup> は電子 e⁻ を受け取って H<sub>2</sub> に（<strong>還元</strong>）。" },
+                        { id: "el7", level: 2, eqHtml: `<span class="part" data-p="0">2Fe<sup>2+</sup></span> + <span class="part" data-p="1">Cl<sub>2</sub></span> → <span class="part" data-p="0">2Fe<sup>3+</sup></span> + <span class="part" data-p="1">2Cl<sup>-</sup></span>`, options: [`Fe<sup>2+</sup>`, `Cl<sub>2</sub>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "Fe<sup>2+</sup> は電子 e⁻ を失って Fe<sup>3+</sup> に（<strong>酸化</strong>）。Cl<sub>2</sub> は電子 e⁻ を受け取って Cl<sup>-</sup> に（<strong>還元</strong>）。" },
+        { id: "el8", level: 2, eqHtml: `<span class="part" data-p="0">2I<sup>-</sup></span> + <span class="part" data-p="1">Br<sub>2</sub></span> → <span class="part" data-p="0">I<sub>2</sub></span> + <span class="part" data-p="1">2Br<sup>-</sup></span>`, options: [`I<sup>-</sup>`, `Br<sub>2</sub>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "I<sup>-</sup> は電子 e⁻ を失って I<sub>2</sub> に（<strong>酸化</strong>）。Br<sub>2</sub> は電子 e⁻ を受け取って Br<sup>-</sup> に（<strong>還元</strong>）。" },
+        { id: "el9", level: 2, eqHtml: `<span class="part" data-p="0">2Fe<sup>3+</sup></span> + <span class="part" data-p="1">Sn<sup>2+</sup></span> → <span class="part" data-p="0">2Fe<sup>2+</sup></span> + <span class="part" data-p="1">Sn<sup>4+</sup></span>`, options: [`Fe<sup>3+</sup>`, `Sn<sup>2+</sup>`], oxidized: 1, oxReason: "e_loss", reduced: 0, redReason: "e_gain", exp: "Sn<sup>2+</sup> は電子 e⁻ を失って Sn<sup>4+</sup> に（<strong>酸化</strong>）。Fe<sup>3+</sup> は電子 e⁻ を受け取って Fe<sup>2+</sup> に（<strong>還元</strong>）。" },
+        { id: "el11", level: 1, eqHtml: `<span class="part" data-p="1">Cl<sub>2</sub></span> + <span class="part" data-p="0">2Na</span> → <span class="part" data-p="x">2NaCl</span>`, options: [`Na`, `Cl<sub>2</sub>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "NaCl は Na<sup>+</sup> と Cl<sup>-</sup> でできています。Na は電子を1個失い、Cl 原子は電子を1個受け取ります。" },
+        { id: "el12", level: 1, eqHtml: `<span class="part" data-p="0">Mg</span> + <span class="part" data-p="1">Cl<sub>2</sub></span> → <span class="part" data-p="x">MgCl<sub>2</sub></span>`, options: [`Mg`, `Cl<sub>2</sub>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "MgCl<sub>2</sub> は Mg<sup>2+</sup> と 2個の Cl<sup>-</sup> でできています。Mg は電子を2個失い、Cl 原子は1個ずつ受け取ります。" },
+        { id: "el13", level: 2, eqHtml: `<span class="part" data-p="1">O<sub>2</sub></span> + <span class="part" data-p="0">2Ca</span> → <span class="part" data-p="x">2CaO</span>`, options: [`Ca`, `O<sub>2</sub>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "CaO は Ca<sup>2+</sup> と O<sup>2-</sup> でできています。Ca は電子を2個失い、O 原子は2個受け取ります。" },
+        { id: "el14", level: 2, eqHtml: `<span class="part" data-p="0">4Al</span> + <span class="part" data-p="1">3O<sub>2</sub></span> → <span class="part" data-p="x">2Al<sub>2</sub>O<sub>3</sub></span>`, options: [`Al`, `O<sub>2</sub>`], oxidized: 0, oxReason: "e_loss", reduced: 1, redReason: "e_gain", exp: "Al<sub>2</sub>O<sub>3</sub> は 2個の Al<sup>3+</sup> と 3個の O<sup>2-</sup> でできています。Al は電子を3個失い、O 原子は2個受け取ります。" },
+      ],
+      oxJudge: [
+        { id: "oj1", level: 1, eqHtml: `<span class="part" data-p="1">O<sub>2</sub></span> + <span class="part" data-p="0">2H<sub>2</sub></span> → <span class="part" data-p="x">2H<sub>2</sub>O</span>`, options: [`H<sub>2</sub>`, `O<sub>2</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "H<sub>2</sub>のHは 0 → +1 で<strong>増加（酸化）</strong>。O<sub>2</sub>のOは 0 → -2 で<strong>減少（還元）</strong>。" },
+        { id: "oj2", level: 1, eqHtml: `<span class="part" data-p="0">2KBr</span> + <span class="part" data-p="1">Cl<sub>2</sub></span> → <span class="part" data-p="1">2KCl</span> + <span class="part" data-p="0">Br<sub>2</sub></span>`, options: [`KBr`, `Cl<sub>2</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "KBrのBrは -1 → Br<sub>2</sub>の 0 で<strong>増加（酸化）</strong>。Cl<sub>2</sub>のClは 0 → KClの -1 で<strong>減少（還元）</strong>。" },
+        { id: "oj3", level: 1, eqHtml: `<span class="part" data-p="0">SO<sub>2</sub></span> + <span class="part" data-p="1">2H<sub>2</sub>S</span> → <span class="part" data-p="x">3S</span> + 2H<sub>2</sub>O`, options: [`SO<sub>2</sub>`, `H<sub>2</sub>S`], oxidized: 1, oxReason: "ox_up", reduced: 0, redReason: "ox_down", exp: "H<sub>2</sub>SのSは -2 → Sの 0 で<strong>増加（酸化）</strong>。SO<sub>2</sub>のSは +4 → Sの 0 で<strong>減少（還元）</strong>。" },
+        { id: "oj4", level: 1, eqHtml: `<span class="part" data-p="0">Cu</span> + <span class="part" data-p="1">2H<sub>2</sub>SO<sub>4</sub></span> → <span class="part" data-p="0">CuSO<sub>4</sub></span> + <span class="part" data-p="1">SO<sub>2</sub></span> + 2H<sub>2</sub>O`, options: [`Cu`, `H<sub>2</sub>SO<sub>4</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "Cuは 0 → +2 で<strong>増加（酸化）</strong>。H<sub>2</sub>SO<sub>4</sub>のSは +6 → SO<sub>2</sub>の +4 で<strong>減少（還元）</strong>。" },
+        { id: "oj5", level: 1, eqHtml: `<span class="part" data-p="0">2FeCl<sub>3</sub></span> + <span class="part" data-p="1">H<sub>2</sub>S</span> → <span class="part" data-p="0">2FeCl<sub>2</sub></span> + <span class="part" data-p="1">S</span> + <span class="part" data-p="1">2HCl</span>`, options: [`FeCl<sub>3</sub>`, `H<sub>2</sub>S`], oxidized: 1, oxReason: "ox_up", reduced: 0, redReason: "ox_down", exp: "H<sub>2</sub>SのSは -2 → Sの 0 で<strong>増加（酸化）</strong>。FeCl<sub>3</sub>のFeは +3 → FeCl<sub>2</sub>の +2 で<strong>減少（還元）</strong>。" },
+        { id: "oj6", level: 2, eqHtml: `<span class="part" data-p="0">Cu</span> + <span class="part" data-p="1">4HNO<sub>3</sub></span> → <span class="part" data-p="0">Cu(NO<sub>3</sub>)<sub>2</sub></span> + <span class="part" data-p="1">2NO<sub>2</sub></span> + 2H<sub>2</sub>O`, options: [`Cu`, `HNO<sub>3</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "Cuは 0 → +2 で<strong>増加（酸化）</strong>。HNO<sub>3</sub>のNは +5 → NO<sub>2</sub>の +4 で<strong>減少（還元）</strong>。" },
+        { id: "oj7", level: 2, eqHtml: `<span class="part" data-p="0">MnO<sub>2</sub></span> + <span class="part" data-p="1">4HCl</span> → <span class="part" data-p="0">MnCl<sub>2</sub></span> + <span class="part" data-p="1">Cl<sub>2</sub></span> + 2H<sub>2</sub>O`, options: [`MnO<sub>2</sub>`, `HCl`], oxidized: 1, oxReason: "ox_up", reduced: 0, redReason: "ox_down", exp: "HClのClは -1 → Cl<sub>2</sub>の 0 で<strong>増加（酸化）</strong>。MnO<sub>2</sub>のMnは +4 → MnCl<sub>2</sub>の +2 で<strong>減少（還元）</strong>。" },
+        { id: "oj8", level: 2, eqHtml: `<span class="part" data-p="0">SO<sub>2</sub></span> + <span class="part" data-p="1">I<sub>2</sub></span> + 2H<sub>2</sub>O → <span class="part" data-p="0">H<sub>2</sub>SO<sub>4</sub></span> + <span class="part" data-p="1">2HI</span>`, options: [`SO<sub>2</sub>`, `I<sub>2</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "SO<sub>2</sub>のSは +4 → H<sub>2</sub>SO<sub>4</sub>の +6 で<strong>増加（酸化）</strong>。I<sub>2</sub>のIは 0 → HIの -1 で<strong>減少（還元）</strong>。" },
+        { id: "oj9", level: 2, eqHtml: `<span class="part" data-p="0">H<sub>2</sub>O<sub>2</sub></span> + <span class="part" data-p="1">2KI</span> + H<sub>2</sub>SO<sub>4</sub> → <span class="part" data-p="1">I<sub>2</sub></span> + K<sub>2</sub>SO<sub>4</sub> + <span class="part" data-p="0">2H<sub>2</sub>O</span>`, options: [`H<sub>2</sub>O<sub>2</sub>`, `KI`], oxidized: 1, oxReason: "ox_up", reduced: 0, redReason: "ox_down", exp: "【例外】H<sub>2</sub>O<sub>2</sub>のOは <strong>-1</strong> → H<sub>2</sub>Oの -2 で<strong>減少（還元）</strong>。KIのIは -1 → I<sub>2</sub>の 0 で<strong>増加（酸化）</strong>。" },
+        { id: "oj10", level: 2, eqHtml: `<span class="part" data-p="0">2Na</span> + <span class="part" data-p="1">H<sub>2</sub></span> → <span class="part" data-p="x">2NaH</span>`, options: [`Na`, `H<sub>2</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "【例外】水素化物 NaH では Hは <strong>-1</strong>。Naは 0 → +1 で<strong>増加（酸化）</strong>、H<sub>2</sub>は 0 → -1 で<strong>減少（還元）</strong>。" },
+        { id: "oj11", level: 1, eqHtml: `<span class="part" data-p="0">Zn</span> + <span class="part" data-p="1">2HCl</span> → <span class="part" data-p="0">ZnCl<sub>2</sub></span> + <span class="part" data-p="1">H<sub>2</sub></span>`, options: [`Zn`, `HCl`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "Znは 0 → +2 で<strong>増加（酸化）</strong>。HClのHは +1 → H<sub>2</sub>の 0 で<strong>減少（還元）</strong>。" },
+        { id: "oj12", level: 1, eqHtml: `<span class="part" data-p="0">Fe<sub>2</sub>O<sub>3</sub></span> + <span class="part" data-p="1">2Al</span> → <span class="part" data-p="0">2Fe</span> + <span class="part" data-p="1">Al<sub>2</sub>O<sub>3</sub></span>`, options: [`Fe<sub>2</sub>O<sub>3</sub>`, `Al`], oxidized: 1, oxReason: "ox_up", reduced: 0, redReason: "ox_down", exp: "Alは 0 → +3 で<strong>増加（酸化）</strong>。Fe<sub>2</sub>O<sub>3</sub>のFeは +3 → 0 で<strong>減少（還元）</strong>。" },
+        { id: "oj13", level: 2, eqHtml: `<span class="part" data-p="0">2KMnO<sub>4</sub></span> + <span class="part" data-p="1">5SO<sub>2</sub></span> + 2H<sub>2</sub>O → <span class="part" data-p="0">2MnSO<sub>4</sub></span> + K<sub>2</sub>SO<sub>4</sub> + <span class="part" data-p="1">2H<sub>2</sub>SO<sub>4</sub></span>`, options: [`KMnO<sub>4</sub>`, `SO<sub>2</sub>`], oxidized: 1, oxReason: "ox_up", reduced: 0, redReason: "ox_down", exp: "SO<sub>2</sub>のSは +4 → +6 で<strong>増加（酸化）</strong>。KMnO<sub>4</sub>のMnは +7 → +2 で<strong>減少（還元）</strong>。" },
+        { id: "oj14", level: 2, eqHtml: `<span class="part" data-p="0">5H<sub>2</sub>O<sub>2</sub></span> + <span class="part" data-p="1">2KMnO<sub>4</sub></span> + 3H<sub>2</sub>SO<sub>4</sub> → <span class="part" data-p="0">5O<sub>2</sub></span> + <span class="part" data-p="1">2MnSO<sub>4</sub></span> + K<sub>2</sub>SO<sub>4</sub> + 8H<sub>2</sub>O`, options: [`H<sub>2</sub>O<sub>2</sub>`, `KMnO<sub>4</sub>`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "【例外】H<sub>2</sub>O<sub>2</sub>のOは <strong>-1</strong> → O<sub>2</sub>の 0 で<strong>増加（酸化）</strong>。KMnO<sub>4</sub>のMnは +7 → MnSO<sub>4</sub>の +2 で<strong>減少（還元）</strong>。" },
+        { id: "oj15", level: 2, eqHtml: `<span class="part" data-p="1">H<sub>2</sub>O</span> + <span class="part" data-p="0">NaH</span> → NaOH + <span class="part" data-p="x">H<sub>2</sub></span>`, options: [`NaH`, `H<sub>2</sub>O`], oxidized: 0, oxReason: "ox_up", reduced: 1, redReason: "ox_down", exp: "【例外】NaHのHは <strong>-1</strong> → H<sub>2</sub>の 0 で<strong>増加（酸化）</strong>。H<sub>2</sub>OのHは +1 → H<sub>2</sub>の 0 で<strong>減少（還元）</strong>。" }
+      ]
+    };
+
+    // 酸化数モード：[注目する原子, 反応前, 反応後]（options の順）
+    const OX_CHANGE = {
+      oj1: [["H", "0", "+1"], ["O", "0", "-2"]],
+      oj2: [["Br", "-1", "0"], ["Cl", "0", "-1"]],
+      oj3: [["S", "+4", "0"], ["S", "-2", "0"]],
+      oj4: [["Cu", "0", "+2"], ["S", "+6", "+4"]],
+      oj5: [["Fe", "+3", "+2"], ["S", "-2", "0"]],
+      oj6: [["Cu", "0", "+2"], ["N", "+5", "+4"]],
+      oj7: [["Mn", "+4", "+2"], ["Cl", "-1", "0"]],
+      oj8: [["S", "+4", "+6"], ["I", "0", "-1"]],
+      oj9: [["O", "-1", "-2"], ["I", "-1", "0"]],
+      oj10: [["Na", "0", "+1"], ["H", "0", "-1"]],
+      oj11: [["Zn", "0", "+2"], ["H", "+1", "0"]],
+      oj12: [["Fe", "+3", "0"], ["Al", "0", "+3"]],
+      oj13: [["Mn", "+7", "+2"], ["S", "+4", "+6"]],
+      oj14: [["O", "-1", "0"], ["Mn", "+7", "+2"]],
+      oj15: [["H", "-1", "0"], ["H", "+1", "0"]]
+    };
+
+    const MODE_META = {
+      oh: { title: "酸素・水素に注目して酸化・還元を判断", tag: "O / H で判定", icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#fff7ed"/><circle cx="18" cy="20" r="12" fill="#dc2626"/><text x="18" y="20" fill="#fff" font-size="14" font-weight="800" text-anchor="middle" dominant-baseline="central">O</text><circle cx="33" cy="31" r="9" fill="#0284c7"/><text x="33" y="31" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central">H</text></svg>` },
+      electron: { title: "電子の授受に注目して酸化・還元を判断", tag: "e⁻ で判定", icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#eff6ff"/><circle cx="13" cy="30" r="9" fill="#64748b"/><text x="13" y="30" fill="#fff" font-size="13" font-weight="800" text-anchor="middle" dominant-baseline="central"></text><circle cx="36" cy="30" r="9" fill="#2563eb"/><text x="36" y="30" fill="#fff" font-size="13" font-weight="800" text-anchor="middle" dominant-baseline="central"></text><path d="M14 18 Q24 6 34 18" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/><path d="M35 12 34 19 28 17" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="12" r="7" fill="#f59e0b"/><text x="24" y="12" fill="#fff" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">e⁻</text></svg>` },
+      oxNumber: { title: "酸化数を求める", tag: "酸化数", icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#eef2ff"/><circle cx="22" cy="28" r="13" fill="#4f46e5"/><text x="22" y="28" fill="#fff" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="central">S</text><rect x="26" y="5" width="18" height="14" rx="7" fill="#fde047"/><text x="35" y="12" font-size="10" font-weight="800" fill="#713f12" text-anchor="middle" dominant-baseline="central">+6</text></svg>` },
+      oxJudge: { title: "酸化数の増減に注目して酸化・還元を判断", tag: "酸化数で判定", icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#f0fdf4"/><path d="M15 39V14M8 21l7-8 7 8" fill="none" stroke="#ea580c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 9v25M26 27l7 8 7-8" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` }
+    };
+
+    // 各モードの導入画面HTML
+    const INTRO_CONTENT = {
+      oxNumber: {
+        badge: "ルール確認",
+        title: "酸化数の基本ルール",
+        lead: "問題を始める前に、酸化数を求めるルールを確認しましょう。",
+        bodyHtml: `
+          <div class="rule-list">
+            <div class="rule-item">
+              <span class="rule-num">1</span>
+              <div><strong>単体</strong>中の原子の酸化数は <strong>0</strong>（例：Fe、O<sub>2</sub>、H<sub>2</sub>）</div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-num">2</span>
+              <div>化合物中の <strong>H は +1</strong>、<strong>O は -2</strong>（全体の合計は <strong>0</strong>）</div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-num">3</span>
+              <div><strong>多原子イオン</strong>では、原子の酸化数の和 ＝ <strong>イオンの価数</strong>（例：CO<sub>3</sub><sup>2-</sup> は合計 -2）</div>
+            </div>
+            <div class="rule-item exception">
+              <span class="rule-num">!</span>
+              <div><strong>【例外】</strong>過酸化水素 H<sub>2</sub>O<sub>2</sub> の <strong>O は -1</strong> ／ 金属の水素化物（NaH 等）の <strong>H は -1</strong></div>
+            </div>
+          </div>
+        `
+      },
+      oh: {
+        badge: "ポイント確認",
+        title: "酸素・水素に注目した酸化と還元",
+        lead: "酸素（O）や水素（H）のやり取りで、酸化と還元を判断します。",
+        bodyHtml: `
+          <div class="compare-grid">
+            <div class="compare-box ox">
+              <h3>🔥 酸化された</h3>
+              <ul>
+                <li><strong>酸素</strong>を受け取った</li>
+                <li><strong>水素</strong>を失った</li>
+              </ul>
+            </div>
+            <div class="compare-box red">
+              <h3>💧 還元された</h3>
+              <ul>
+                <li><strong>酸素</strong>を失った</li>
+                <li><strong>水素</strong>を受け取った</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      electron: {
+        badge: "ポイント確認",
+        title: "電子の授受に注目した酸化と還元",
+        lead: "電子（e⁻）を出したか、受け取ったかで判断します。",
+        bodyHtml: `
+          <div class="compare-grid">
+            <div class="compare-box ox">
+              <h3>🔥 酸化された</h3>
+              <ul>
+                <li><strong>電子 e⁻</strong> を失った</li>
+                <li>（陽イオンになりやすい／価数が上がる）</li>
+              </ul>
+            </div>
+            <div class="compare-box red">
+              <h3>💧 還元された</h3>
+              <ul>
+                <li><strong>電子 e⁻</strong> を受け取った</li>
+                <li>（陰イオンになりやすい／価数が下がる）</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      oxJudge: {
+        badge: "ポイント確認",
+        title: "酸化数に注目した酸化と還元",
+        lead: "反応の前後で、注目した原子の酸化数がどう変わったかで判断します。",
+        bodyHtml: `
+          <div class="compare-grid">
+            <div class="compare-box ox">
+              <h3>🔥 酸化された</h3>
+              <ul>
+                <li>酸化数が <strong>増加</strong> した</li>
+                <li>（例：0 → +2、-2 → 0）</li>
+              </ul>
+            </div>
+            <div class="compare-box red">
+              <h3>💧 還元された</h3>
+              <ul>
+                <li>酸化数が <strong>減少</strong> した</li>
+                <li>（例：+5 → +4、0 → -1）</li>
+              </ul>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    const OX_NUMBERS = ["-4", "-3", "-2", "-1", "0", "+1", "+2", "+3", "+4", "+5", "+6", "+7"];
+
+    // =========================================================================
+    // 状態管理
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+    const clearedModes = new Set();
+
+    let currentMode = "oxNumber";
+    let queue = [];
+    let solvedCount = 0;
+    let totalCount = 10;
+    let currentItem = null; // { q, askType, isRetry }
+    let answered = false;
+
+    let selectedSubstance = null;
+    let selectedReason = null;
+
+    // =========================================================================
+    // 効果音（Web Audio API）
+    // =========================================================================
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, startOffset, duration, type = "sine", volume = 0.14) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + startOffset;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playCorrectSound() {
+      playTone(659.25, 0, 0.16, "triangle", 0.16);
+      playTone(880, 0.09, 0.24, "triangle", 0.16);
+    }
+
+    function playWrongSound() {
+      playTone(240, 0, 0.18, "sawtooth", 0.09);
+      playTone(185, 0.12, 0.25, "sawtooth", 0.09);
+    }
+
+    function playClearSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, i * 0.1, 0.35, "triangle", 0.16));
+    }
+
+    // =========================================================================
+    // 花吹雪演出（Canvas）
+    // =========================================================================
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const ctx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      const colors = ["#f43f5e", "#f59e0b", "#10b981", "#3b82f6", "#a855f7", "#ec4899"];
+      confettiParticles = [];
+      for (let i = 0; i < 140; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * confettiCanvas.height * 0.4,
+          w: 7 + Math.random() * 8,
+          h: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          angle: Math.random() * 360,
+          spin: (Math.random() - 0.5) * 10
+        });
+      }
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.spin;
+        if (p.y < confettiCanvas.height + 30) alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.angle * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (alive) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // ユーティリティ
+    // =========================================================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // 内部では前半（基本）→後半（応用・例外）の順を保ってシャッフル
+    function buildGraduatedQueue(mode) {
+      const all = QUESTION_BANK[mode];
+      const firstHalf = shuffle(all.filter((q) => q.level === 1));
+      const secondHalf = shuffle(all.filter((q) => q.level === 2));
+      return [...firstHalf, ...secondHalf].map((q) => ({
+        q,
+        isRetry: false
+      }));
+    }
+
+    function requeueRandomly(item) {
+      const retryItem = {
+        q: item.q,
+        isRetry: true
+      };
+      if (queue.length === 0) {
+        queue.push(retryItem);
+      } else {
+        const minIdx = Math.min(1, queue.length);
+        const idx = minIdx + Math.floor(Math.random() * (queue.length - minIdx + 1));
+        queue.splice(idx, 0, retryItem);
+      }
+    }
+
+    function getReasonLabel(mode, reasonId) {
+      const list = REASON_CHOICES[mode] || [];
+      const found = list.find((r) => r.id === reasonId);
+      return found ? found.label : reasonId;
+    }
+
+    // =========================================================================
+    // UI更新
+    // =========================================================================
+    function setInQuiz(inQuiz) {
+      document.getElementById("home-btn").hidden = !inQuiz;
+      document.getElementById("progress-area").hidden = !inQuiz;
+    }
+
+    function renderHome() {
+      setInQuiz(false);
+      queue = [];
+      currentItem = null;
+      const modes = Object.keys(MODE_META);
+      const card = document.getElementById("quiz-card");
+      card.innerHTML = `
+        <div class="intro-header">
+          <h2 class="intro-title">${modes.every((m) => clearedModes.has(m)) ? "全モード達成！おめでとう！" : "どこから始めますか？"}</h2>
+          <p class="intro-lead">クリア ${clearedModes.size} / ${modes.length} モード</p>
+        </div>
+        <div class="mode-list">
+          ${modes.map((m) => `
+            <button type="button" class="mode-card ${clearedModes.has(m) ? "cleared" : ""}" data-mode="${m}">
+              <span class="mode-icon">${MODE_META[m].icon}</span>
+              <span class="mode-name">${MODE_META[m].title}</span>
+              ${clearedModes.has(m) ? '<span class="clear-badge">👑 クリア</span>' : ""}
+            </button>`).join("")}
+        </div>
+      `;
+      card.querySelectorAll(".mode-card").forEach((btn) =>
+        btn.addEventListener("click", () => startMode(btn.dataset.mode)));
+      window.scrollTo(0, 0);
+    }
+
+    function updateProgress() {
+      document.getElementById("mode-title-label").textContent = MODE_META[currentMode].title;
+      document.getElementById("solved-count").textContent = solvedCount;
+      document.getElementById("total-count").textContent = totalCount;
+      document.getElementById("remaining-count").textContent = totalCount - solvedCount;
+      document.getElementById("progress-fill").style.width = `${(solvedCount / totalCount) * 100}%`;
+
+      const retryEl = document.getElementById("retry-indicator");
+      retryEl.style.display = currentItem && currentItem.isRetry ? "inline-block" : "none";
+    }
+
+    function startMode(mode) {
+      currentMode = mode;
+      queue = buildGraduatedQueue(mode);
+      totalCount = queue.length;
+      solvedCount = 0;
+      answered = false;
+      currentItem = null;
+      setInQuiz(true);
+      updateProgress();
+      window.scrollTo(0, 0);
+
+      // 毎回導入画面を表示
+      if (INTRO_CONTENT[mode]) {
+        renderIntroScreen(mode);
+      } else {
+        showNextQuestion();
+      }
+    }
+
+    function renderIntroScreen(mode) {
+      const info = INTRO_CONTENT[mode];
+      const card = document.getElementById("quiz-card");
+      card.innerHTML = `
+        <div class="intro-header">
+          <div class="intro-badge">${info.badge}</div>
+          <h2 class="intro-title">${info.title}</h2>
+          <p class="intro-lead">${info.lead}</p>
+        </div>
+        ${info.bodyHtml}
+        <div class="action-row">
+          <button type="button" class="primary-btn" id="start-quiz-btn">問題に挑戦する →</button>
+        </div>
+      `;
+      document.getElementById("start-quiz-btn").addEventListener("click", () => {
+        showNextQuestion();
+      });
+    }
+
+    function showNextQuestion() {
+      if (queue.length === 0) {
+        clearedModes.add(currentMode);
+        currentItem = null;
+        updateProgress();
+        renderClearScreen();
+        playClearSound();
+        launchConfetti();
+        return;
+      }
+
+      currentItem = queue.shift();
+      answered = false;
+      selectedSubstance = null;
+      selectedReason = null;
+      updateProgress();
+
+      if (currentMode === "oxNumber") {
+        renderOxNumberQuestion(currentItem);
+      } else {
+        renderRedoxQuestion(currentItem);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 酸化数の練習：数値選択のみ（適用ルール選択なし）
+    // -------------------------------------------------------------------------
+    function renderOxNumberQuestion(item) {
+      const q = item.q;
+      const card = document.getElementById("quiz-card");
+      card.innerHTML = `
+        <div class="question-tag">${MODE_META[currentMode].tag}</div>
+        <div class="question-prompt">赤く下線が引かれた原子の酸化数を選んでください。</div>
+        <div class="formula-stage">${q.formulaHtml}</div>
+        <div class="ox-grid" id="ox-grid">
+          ${OX_NUMBERS.map(
+            (n) => `<button type="button" class="ox-num-btn" data-val="${n}">${n}</button>`
+          ).join("")}
+        </div>
+        <div id="feedback-area"></div>
+      `;
+
+      card.querySelectorAll(".ox-num-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered) return;
+          answered = true;
+          const chosen = btn.dataset.val;
+          const isCorrect = chosen === q.answer;
+
+          card.querySelectorAll(".ox-num-btn").forEach((b) => {
+            b.disabled = true;
+            if (b.dataset.val === q.answer) b.classList.add("correct-ans");
+            else if (b.dataset.val === chosen && !isCorrect) b.classList.add("wrong-ans");
+          });
+
+          handleAnswerResult(isCorrect, item, `正解は <strong>${q.answer}</strong> です。<br>${q.exp}`);
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 酸化・還元判定：反応物1 → 反応物2 の順に「酸化/還元」と理由を選ぶ
+    // -------------------------------------------------------------------------
+    function renderRedoxQuestion(item) {
+      const q = item.q;
+      const card = document.getElementById("quiz-card");
+      card.innerHTML = `
+        <div class="question-tag">${MODE_META[currentMode].tag}</div>
+        <div class="question-prompt">色のついた物質は、${currentMode === "oxJudge" ? "下線の原子の反応前後の酸化数を選んでから、" : ""}何が起きたかを選び、酸化されたか還元されたかを選んでください。</div>
+        <div class="formula-stage">${q.eqHtml}</div>
+        <div id="summary-area"></div>
+        <div id="step-area"></div>
+        <div id="feedback-area"></div>
+      `;
+      const stage = card.querySelector(".formula-stage");
+      const stepArea = card.querySelector("#step-area");
+
+      // 反応式の左辺に出てくる順に出題する
+      const order = [...stage.querySelectorAll('.part:not([data-p="x"])')]
+        .map((el) => Number(el.dataset.p))
+        .filter((v, i, a) => a.indexOf(v) === i);
+      const results = [];
+      const askNum = currentMode === "oxJudge";
+
+      function answerFor(idx) {
+        const isOx = idx === q.oxidized;
+        const reasons = [isOx ? q.oxReason : q.redReason];
+        return { state: isOx ? "ox" : "red", reasons };
+      }
+
+      const partsOf = (idx) => stage.querySelectorAll(`.part[data-p="${idx}"], .part[data-p="x"]`);
+
+      function paint(idx, cls) {
+        stage.querySelectorAll(".part").forEach((el) => (el.className = "part"));
+        partsOf(idx).forEach((el) => el.classList.add(cls));
+      }
+
+      function paintAll() {
+        stage.querySelectorAll(".part").forEach((el) => {
+          const p = el.dataset.p;
+          el.className = "part " + (p === "x" ? "hl-both" : "hl-" + answerFor(Number(p)).state);
+        });
+      }
+
+      function showStep(step) {
+        const idx = order[step];
+        const name = q.options[idx];
+        let state = null;
+        let done = false;
+        paint(idx, "hl-now");
+        const change = askNum ? OX_CHANGE[q.id][idx] : null;
+        let numOk = true;
+        let numCount = 0;
+        stage.querySelectorAll(".atom.cur").forEach((u) => u.classList.remove("cur"));
+        if (askNum) {
+          const re = new RegExp(change[0] + "(?![a-z])", "g");
+          partsOf(idx).forEach((el) => {
+            if (!el.querySelector(`[data-atom="${change[0]}"]`)) {
+              el.innerHTML = el.innerHTML.replace(re, `<span class="atom-wrap" data-atom="${change[0]}"><u class="atom">$&</u><span class="atom-num"></span></span>`);
+            }
+            el.querySelectorAll(`[data-atom="${change[0]}"] .atom`).forEach((u) => u.classList.add("cur"));
+          });
+        }
+        stepArea.innerHTML = `
+          ${askNum ? `<div class="step-label"><span class="step-num-badge">反応物${step + 1}</span><span class="now-name">${name}</span></div>` + `<div id="num-area"></div>` : ""}
+          <div class="step-box now-box" ${askNum ? "hidden" : ""}>
+            <div class="step-label"><span class="step-num-badge">反応物${step + 1}</span><span class="now-name">${name}</span> に何が起きた？</div>
+            <div class="choice-grid">
+              ${REASON_CHOICES[currentMode]
+                .map((r) => `<button type="button" class="choice-btn reason-btn" data-reason="${r.id}">${r.label}</button>`)
+                .join("")}
+            </div>
+          </div>
+          <div class="step-box state-box" ${askNum ? "hidden" : ""}>
+            <div class="step-label">酸化された？ 還元された？</div>
+            <div class="choice-grid two">
+              <button type="button" class="choice-btn state-btn" data-state="ox" disabled>🔥 酸化された</button>
+              <button type="button" class="choice-btn state-btn" data-state="red" disabled>💧 還元された</button>
+            </div>
+          </div>
+          <div id="step-result" aria-live="polite"></div>
+        `;
+        const stateBtns = stepArea.querySelectorAll(".state-btn");
+        const reasonBtns = stepArea.querySelectorAll(".reason-btn");
+
+        let reason = null;
+        // side: 1=反応前（反応物）, 2=反応後（生成物）, 0=両方
+        function focusSide(side) {
+          const all = [...partsOf(idx)].filter((el) => el.querySelector(`[data-atom="${change[0]}"]`));
+          const reactant = all.find((el) => el.dataset.p === String(idx));
+          const targets = side === 1 ? [reactant] : side === 2 ? all.filter((el) => el !== reactant) : all;
+          stage.querySelectorAll(".part").forEach((el) => (el.className = "part"));
+          stage.querySelectorAll(".atom.cur").forEach((u) => u.classList.remove("cur"));
+          targets.forEach((el) => {
+            el.classList.add("hl-now");
+            el.querySelectorAll(`[data-atom="${change[0]}"] .atom`).forEach((u) => u.classList.add("cur"));
+          });
+          return targets;
+        }
+        function showNum(i) {
+          focusSide(i);
+          const area = stepArea.querySelector("#num-area");
+          area.innerHTML = `
+            <div class="step-box num-box">
+              <div class="step-label">${i === 1 ? "反応前" : "反応後"}の ${change[0]} の酸化数は？</div>
+              <div class="ox-grid">
+                ${OX_NUMBERS.map((n) => `<button type="button" class="ox-num-btn" data-val="${n}">${n}</button>`).join("")}
+              </div>
+              <div class="num-msg" aria-live="polite"></div>
+            </div>`;
+          area.querySelectorAll(".ox-num-btn").forEach((btn) => btn.addEventListener("click", () => {
+            if (btn.dataset.val !== change[i]) {
+              numOk = false;
+              btn.disabled = true;
+              btn.classList.add("wrong-ans");
+              area.querySelector(".num-msg").textContent = "❌ もう一度選んでください";
+              playWrongSound();
+              return;
+            }
+            area.querySelectorAll(".ox-num-btn").forEach((b) => (b.disabled = true));
+            btn.classList.add("correct-ans");
+            area.querySelector(".num-msg").textContent = "⭕ 正解！";
+            playCorrectSound();
+            focusSide(i).forEach((el) =>
+              el.querySelectorAll(`[data-atom="${change[0]}"] .atom-num`).forEach((t) => (t.textContent = change[i])));
+            setTimeout(() => {
+              if (!area.isConnected) return;
+              area.innerHTML = "";
+              if (i === 1) showNum(2);
+              else {
+                focusSide(0);
+                stepArea.querySelector(".now-box").hidden = false;
+              }
+            }, 1000);
+          }));
+        }
+        if (askNum) showNum(1);
+        reasonBtns.forEach((btn) => btn.addEventListener("click", () => {
+          if (done) return;
+          reason = btn.dataset.reason;
+          reasonBtns.forEach((b) => b.classList.toggle("selected", b === btn));
+          stateBtns.forEach((b) => (b.disabled = false));
+          stepArea.querySelector(".state-box").hidden = false;
+        }));
+
+        stateBtns.forEach((btn) => btn.addEventListener("click", () => {
+          if (done || !reason) return;
+          done = true;
+          state = btn.dataset.state;
+          const ans = answerFor(idx);
+          const ok = numOk && state === ans.state && ans.reasons.includes(reason);
+          const stateText = ans.state === "ox" ? "酸化された" : "還元された";
+          const reasonText = ans.reasons.map((id) => getReasonLabel(currentMode, id)).join(" / ");
+          results.push({ ok, html: `${ok ? "⭕" : "❌"} 反応物${step + 1}　<strong>${name}</strong>：${stateText}（${askNum ? `${change[0]}：${change[1]} → ${change[2]}、` : ""}${reasonText}）` });
+
+          stateBtns.forEach((b) => {
+            b.disabled = true;
+            if (b.dataset.state === ans.state) b.classList.add("correct-ans");
+            else if (b.dataset.state === state) b.classList.add("wrong-ans");
+          });
+          reasonBtns.forEach((b) => {
+            b.disabled = true;
+            if (ans.reasons.includes(b.dataset.reason)) b.classList.add("correct-ans");
+            else if (b.dataset.reason === reason) b.classList.add("wrong-ans");
+          });
+          paint(idx, "hl-" + ans.state);
+          stepArea.querySelector("#step-result").innerHTML =
+            `<div class="step-result ${ok ? "ok" : "ng"}">${results[step].html}</div>`;
+
+          if (step + 1 < order.length) {
+            (ok ? playCorrectSound : playWrongSound)();
+            setTimeout(() => {
+              if (!stage.isConnected) return; // 途中でモードを切り替えた場合
+              card.querySelector("#summary-area").innerHTML =
+                `<div class="step-result ${ok ? "ok" : "ng"}">${results[step].html}</div>`;
+              showStep(step + 1);
+            }, 1800);
+          } else {
+            answered = true;
+            paintAll();
+            stepArea.innerHTML = "";
+            card.querySelector("#summary-area").innerHTML = "";
+            const lines = results.map((r) => `<div class="step-result ${r.ok ? "ok" : "ng"}">${r.html}</div>`).join("");
+            handleAnswerResult(results.every((r) => r.ok), item, lines + `<p class="exp-text">${q.exp}</p>`);
+          }
+        }));
+      }
+
+      showStep(0);
+    }
+
+    function handleAnswerResult(isCorrect, item, explanationHtml) {
+      if (isCorrect) {
+        solvedCount++;
+        playCorrectSound();
+      } else {
+        requeueRandomly(item);
+        playWrongSound();
+      }
+      updateProgress();
+
+      const fb = document.getElementById("feedback-area");
+      fb.innerHTML = `
+        <div class="feedback-box ${isCorrect ? "correct" : "wrong"}">
+          <div class="feedback-title">${isCorrect ? "⭕ 正解！" : "❌ 不正解"}</div>
+          <div class="explanation-box">${explanationHtml}</div>
+          ${!isCorrect ? `<div class="requeue-note">※ この問題は正解するまで後ほどランダムなタイミングで再出題されます。</div>` : ""}
+        </div>
+        <div class="action-row">
+          <button type="button" class="next-btn" id="next-btn">
+            ${queue.length === 0 ? "結果を見る 🎉" : "次の問題へ →"}
+          </button>
+        </div>
+      `;
+      document.getElementById("next-btn").addEventListener("click", showNextQuestion);
+    }
+
+    function renderClearScreen() {
+      const card = document.getElementById("quiz-card");
+      card.innerHTML = `
+        <div class="clear-card">
+          <div class="clear-icon">👑</div>
+          <div class="clear-title">「${MODE_META[currentMode].title}」クリア！</div>
+          <div class="clear-desc">全 ${totalCount} 問に正解しました。おつかれさまでした！</div>
+          <button type="button" class="primary-btn" id="choose-mode-btn">次のモードを選ぶ</button>
+        </div>
+      `;
+      document.getElementById("choose-mode-btn").addEventListener("click", renderHome);
+    }
+
+    // =========================================================================
+    // イベント登録・初期化
+    // =========================================================================
+    document.getElementById("sound-toggle").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("sound-toggle");
+      const icon = document.getElementById("sound-icon");
+      const label = document.getElementById("sound-label");
+      btn.classList.toggle("off", !soundEnabled);
+      icon.textContent = soundEnabled ? "🔊" : "🔇";
+      label.textContent = soundEnabled ? "効果音 ON" : "効果音 OFF";
+    });
+
+    document.getElementById("home-btn").addEventListener("click", renderHome);
+
+    // 初期起動
+    renderHome();
+  </script>
+</body>
+</html>
